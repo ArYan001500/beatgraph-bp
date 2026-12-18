@@ -1,0 +1,16 @@
+# Versions used in the study (Python 3.14). torch was the CUDA 13.2 build; a CPU build also runs the code.
+torch==2.12.0
+numpy==2.4.6
+scipy==1.17.1
+pandas==2.3.3
+pyarrow==24.0.0
+h5py==3.16.0
+scikit-learn==1.8.0
+lightgbm==4.6.0
+wfdb==4.3.1
+neurokit2==0.2.13
+matplotlib==3.10.9
+pillow==12.2.0
+psutil==7.2.2
+onnx==1.23.2
+onnxruntime==1.32.0
