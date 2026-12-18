@@ -76,7 +76,7 @@ them under their own licenses and cite them.
 | Auricle v1.0.0 | https://doi.org/10.13026/swme-vp69 (PhysioNet, open access) | ODC-By 1.0 |
 | VitalDB clinical table and monitor tracks | https://vitaldb.net (open API) | CC BY 4.0, under the VitalDB data use agreement |
 
-Please cite:
+When you use these data, cite them as their providers ask:
 
 - W. Wang, P. Mohseni, K. L. Kilgore, and L. Najafizadeh, "PulseDB: A large, cleaned dataset based on MIMIC-III
   and VitalDB for benchmarking cuff-less blood pressure estimation methods," *Front. Digit. Health*, vol. 4,
