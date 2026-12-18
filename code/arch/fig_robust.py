@@ -22,8 +22,10 @@ OUT = os.path.join(HERE, "reports", "figures")
 TEXT, MUTED, GRID = "#191919", "#5f6b7a", "#e4e7ec"
 ORANGE, PURPLE = "#f47230", "#8e5bd0"
 plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman"], "mathtext.fontset": "stix",
-                     "font.size": 8, "axes.linewidth": 0.6, "pdf.fonttype": 42})
-FT = 8
+                     "font.size": 7, "axes.linewidth": 0.6, "pdf.fonttype": 42})
+FT = 7
+FL = 7   # legend
+H_IN = 2.25
 MODELS = [("f_graph_s0", "BeatGraph-BP", "#257de0"), ("f_xres_ppg_s0", "XResNet1d50-P", "#f47230"),
           ("f_xres_ecgppg_s0", "XResNet1d50-EP", "#00b894"), ("f_xres101_s0", "XResNet1d101-P", "#f2a600"),
           ("f_papagei_s0", "PaPaGei-S", "#ee7fac"), ("f_trees_s0", "LightGBM trees", "#008a17")]
@@ -37,18 +39,6 @@ def shade(c, f):
     return tuple((1 - f) * x + f * y for x, y in zip((r, g, b), t))
 
 
-def header(fig, ax, text, color):
-    bb = ax.get_position()
-    hx = fig.add_axes([bb.x0, bb.y1 + 0.02, bb.width, 0.075])
-    hx.set_xlim(0, 1)
-    hx.set_ylim(0, 1)
-    hx.axis("off")
-    hx.add_patch(FancyBboxPatch((0, 0), 1, 1, boxstyle="round,pad=0,rounding_size=0.18", fc=shade(color, 0.86),
-                                ec=shade(color, 0.35), lw=0.7, mutation_aspect=0.35))
-    hx.add_patch(Rectangle((0, 0), 0.025, 1, fc=color, ec="none"))
-    hx.text(0.5, 0.46, text, fontsize=FT + 0.5, weight="bold", ha="center", va="center", color=shade(color, -0.45))
-
-
 def balls(ax, xs, ys, color, s, edge, lw):
     fig = ax.figure
     r = np.sqrt(s) / 2
@@ -60,11 +50,11 @@ def balls(ax, xs, ys, color, s, edge, lw):
 
 def main():
     r = json.load(open(os.path.join(R, "robustness_calfree.json")))
-    fig = plt.figure(figsize=(3.5, 2.75))
+    fig = plt.figure(figsize=(3.5, H_IN))
     data = {}
     axes = []
     for j, (kind, title, pc) in enumerate([("dropout", "(a)  Dropout", ORANGE), ("motion", "(b)  Motion", PURPLE)]):
-        ax = fig.add_axes([0.13 + j * 0.445, 0.315, 0.4, 0.53])
+        ax = fig.add_axes([0.115 + j * 0.45, 0.30, 0.415, 0.62])
         axes.append(ax)
         x = np.arange(3)
         for key, name, col in MODELS[::-1]:
@@ -98,15 +88,16 @@ def main():
         ax.grid(True, color=GRID, lw=0.5)
         ax.set_axisbelow(True)
         ax.set_facecolor("#fbfcfe")
-        header(fig, ax, title, pc)
-    fig.text(0.545, 0.207, "Nominal artifact budget", fontsize=FT, ha="center")
+        ax.text(0.5, 1.015, title, transform=ax.transAxes, fontsize=FT, weight="bold", ha="center", va="bottom", color=TEXT)
+    fig.text(0.54, 0.175, "Nominal artifact budget", fontsize=FT, ha="center", va="center")
     h = [Line2D([], [], color=col, lw=2.2 if key == "f_graph_s0" else 1.3, marker="o", ms=4 if key == "f_graph_s0" else 3.2,
                 mec=TEXT if key == "f_graph_s0" else shade(col, -0.3), mew=0.5, label=name) for key, name, col in MODELS]
-    leg = fig.legend(handles=h, loc="lower center", bbox_to_anchor=(0.53, 0.005), ncol=3, frameon=False,
-                     fontsize=FT, handlelength=1.7, columnspacing=0.9, handletextpad=0.4)
+    leg = fig.legend(handles=h, loc="lower center", bbox_to_anchor=(0.54, -0.005), ncol=3, frameon=False,
+                     fontsize=FL, handlelength=1.7, columnspacing=0.9, handletextpad=0.4)
     leg.get_texts()[0].set_fontweight("bold")
     for ext in ("pdf", "png"):
         fig.savefig(os.path.join(OUT, f"fig_robust.{ext}"), dpi=300)
+    os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     json.dump(data, open(os.path.join(OUT, "data", "fig_robust.json"), "w"), indent=1)
     print("saved")
 

@@ -1,4 +1,4 @@
-"""Fig. 1: measurement chain (a) and one example recording (b), in the style of Figs. 2 and 4.
+"""Fig. 1: measurement chain (a) and one example recording (b), compact two-column layout (frameless panels, no data-set row).
 (a) sensors and reference, signals with the influence quantities (PPG dropout, motion), the estimating device, the output,
 and the three test settings; (b) reference SBP, device estimate, and cuff readings every 30 min for the person chosen
 by the fixed rule of the supplementary material.
@@ -10,6 +10,7 @@ import os
 
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib
 import matplotlib.pyplot as plt                     # noqa: E402
 import numpy as np                                  # noqa: E402
 from matplotlib.lines import Line2D                 # noqa: E402
@@ -24,7 +25,8 @@ SKIN, SKIN_E, CLOTH, CLOTH_E = "#f3d9c6", "#9a7a66", "#cdd9ea", "#7f93b0"
 plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman"], "mathtext.fontset": "stix",
                      "font.size": 8, "axes.linewidth": 0.6, "pdf.fonttype": 42})
 FT = 8
-W_IN, H_IN = 7.16, 3.3
+W_IN, H_IN = 7.16, 2.40
+SC = 0.85   # scale of the drawings of panel (a); text stays at 8 pt
 U = 10.0
 
 
@@ -41,18 +43,10 @@ def arrow(ax, p0, p1, color=MUTED, lw=1.2, ms=10, z=3):
 
 
 def card(ax, x0, x1, y0, y1, letter, title, color, first=False):
-    """Card with a drop shadow and a colored header ribbon (same style as the panel headers of Fig. 2)."""
-    ax.add_patch(FancyBboxPatch((x0 + 0.25, y0 - 0.3), x1 - x0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.6",
-                                fc="#000000", alpha=0.06, ec="none", zorder=1))
-    ax.add_patch(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.6", fc=LIGHT,
-                                ec=EDGE, lw=0.7, zorder=2))
-    h = 1.85
-    ax.add_patch(FancyBboxPatch((x0, y1 - h), x1 - x0, h, boxstyle="round,pad=0,rounding_size=0.5",
-                                fc=shade(color, 0.86), ec=shade(color, 0.35), lw=0.7, zorder=3))
-    ax.add_patch(Rectangle((x0, y1 - h), 0.35, h, fc=color, ec="none", zorder=4))
     lab = f"({letter})  {title}" if letter else title
-    ax.text((x0 + x1) / 2, y1 - h / 2 - 0.05, lab, fontsize=FT + 0.5, weight="bold", ha="center", va="center",
-            color=shade(color, -0.45), zorder=5)
+    ax.text((x0 + x1) / 2 if not letter or title != "Example recording" else x0 + 0.3, y1 - 0.9, lab, fontsize=FT + 0.5, weight="bold",
+            ha="center" if not letter or title != "Example recording" else "left", va="center", color=shade(color, -0.45), zorder=5)
+    return
 
 
 # ------------------------------------------------------------------------------------------------ person
@@ -221,7 +215,7 @@ def chip(ax, x0, x1, y0, h, color, icon, name, where, n):
 
 # ------------------------------------------------------------------------------------------------ panel (a)
 def panel_a(ax, z):
-    y0, y1 = 16.6, 32.8
+    y0, y1 = 16.6, 31.0
     cards = [(0.2, 16.4), (18.6, 34.8), (37.0, 53.2), (55.4, 71.4)]
     titles = ["Sensors and reference", "Signals, 125 Hz", "Estimating device", "Output per window"]
     colors = [RED, GREEN, BLUE, PURPLE]
@@ -307,8 +301,9 @@ def gap_nan(t, *ys, gap=1.0):
 
 # ------------------------------------------------------------------------------------------------ panel (b)
 def panel_b(fig, ax0, z, info):
-    card(ax0, 0.2, 18.4, 9.6, 11.45, "b", "Example recording", BLUE)
-    ax = fig.add_axes([0.075, 0.115, 0.915, 0.165])
+    card(ax0, 0.2, 18.4, 9.6, 11.3, "b", "Example recording", BLUE)
+    HH = H_IN * U
+    ax = fig.add_axes([0.075, 3.6 / HH, 0.915, 6.0 / HH])
     t = z["t_min"]
     ti = t[z["idx"]]
     ref_i = np.interp(ti, t, z["sbp"])
@@ -335,20 +330,48 @@ def panel_b(fig, ax0, z, info):
          Line2D([], [], color=BLUE, lw=1.1, label=f"Device estimate (MAE {info['mae_fused']:.1f} mmHg)"),
          plt.Rectangle((0, 0), 1, 1, fc=shade(BLUE, 0.55), alpha=0.7, label="Error"),
          Line2D([], [], color=ORANGE, marker="v", ls="", ms=5.5, mec="white", label="Cuff reading (every 30 min)")]
-    fig.legend(handles=h, loc="center left", bbox_to_anchor=(0.272, 0.317), ncol=4, frameon=False, fontsize=FT,
+    fig.legend(handles=h, loc="center left", bbox_to_anchor=(0.272, 10.4 / HH), ncol=4, frameon=False, fontsize=FT,
                handlelength=1.5, columnspacing=0.9, handletextpad=0.35, borderaxespad=0.0)
 
 
 def main():
+    from matplotlib.transforms import Affine2D
     z = np.load(os.path.join(D, "fig_chain.npz"))
     info = json.load(open(os.path.join(D, "fig_chain_choice.json")))
+    H = H_IN * U
     fig = plt.figure(figsize=(W_IN, H_IN))
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, W_IN * U)
-    ax.set_ylim(0, H_IN * U)
+    ax.set_ylim(0, H)
     ax.set_aspect("equal")
     ax.axis("off")
+    groups = (ax.patches, ax.lines, ax.texts, ax.images, ax.collections)
+    n = [len(g) for g in groups]
     panel_a(ax, z)
+    fig.canvas.draw()
+    r = fig.canvas.get_renderer()
+    inv = ax.transData.inverted()
+    centers = [8.3, 26.7, 45.1, 63.4]
+    top_new = H - 0.75                     # title line of panel (a)
+    base = 31.0 - 0.9                       # old title y
+    chips_top = None
+    for g, k in zip(groups, n):
+        for art in list(g)[k:]:
+            try:
+                bb = art.get_window_extent(r).transformed(inv)
+                xc, yc = (bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2
+            except Exception:
+                xc, yc = 30, 20
+            if yc < 16.3:                                   # data-set row of the earlier layout: not drawn
+                art.set_visible(False)
+                continue
+            c = min(centers, key=lambda c: abs(c - xc))
+            if 16.4 < xc < 18.6 or 34.8 < xc < 37.0 or 53.2 < xc < 55.4:
+                c = xc                                      # arrows between columns
+            is_title = isinstance(art, matplotlib.text.Text) and abs(yc - base) < 0.8
+            s = 1.0 if is_title else SC
+            tr = Affine2D().translate(-c, -base).scale(s).translate(c, top_new - 0.9 + 0.9) + ax.transData
+            art.set_transform(tr)
     panel_b(fig, ax, z, info)
     for ext in ("pdf", "png"):
         fig.savefig(os.path.join(OUT, f"fig_chain.{ext}"), dpi=300)
